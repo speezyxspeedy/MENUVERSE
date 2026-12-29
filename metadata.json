@@ -1,0 +1,6 @@
+{
+  "name": "MENUVERSE",
+  "description": "Multi-tenant digital restaurant menu, QR Studio, and real-time order management SaaS platform. Scan. Explore. Order.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
