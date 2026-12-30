@@ -45,6 +45,15 @@ npx eslint firestore.rules
 npm run build
 ```
 
+## Securing Secrets & Publishing to GitHub
+
+- `firebase-applet-config.json`, `.env*` (except `.env.example`), `*service-account*.json`, `*.pem`, `*.key`, and Firebase debug logs are listed in `.gitignore` so they are never committed.
+- For clean GitHub clones or CI deployments, copy `firebase-applet-config.example.json` to `firebase-applet-config.json` (kept local) or supply `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_DATABASE_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, and `VITE_FIREBASE_OAUTH_CLIENT_ID` as deployment environment variables.
+- Note that Firebase web API keys identify your Firebase project in the browser; actual data protection is enforced by `firestore.rules` and API key restrictions. If `firebase-applet-config.json` was previously pushed to a public GitHub repository:
+  1. Open **Google Cloud Console → APIs & Services → Credentials**, rotate the flagged API key, and add **HTTP referrer restrictions** (your app domain only) plus **API restrictions** (Identity Toolkit, Firestore, Token Service).
+  2. Remove the file from existing Git history if it was already committed (`git rm --cached firebase-applet-config.json` or clean history with `git filter-repo` before force-pushing).
+  3. Confirm GitHub Secret Scanning shows no remaining alerts.
+
 ## Notes for Production Review
 
 Review and further test `firestore.rules` in the Firebase Emulator Suite before opening the platform broadly to public traffic. Online payment processing (e.g., Razorpay) is intentionally left as a modular future integration; all billing upgrades currently record `simulated_paid` entries only.

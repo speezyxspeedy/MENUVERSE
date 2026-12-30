@@ -4,11 +4,48 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
+const VIRTUAL_FIREBASE_CONFIG_ID = 'virtual:firebase-config';
+const RESOLVED_VIRTUAL_FIREBASE_CONFIG_ID = '\0' + VIRTUAL_FIREBASE_CONFIG_ID;
+
 export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
+      // Loads local firebase-applet-config.json when present (kept out of git),
+      // and falls back to VITE_FIREBASE_* env vars for clean GitHub clones/CI.
+      {
+        name: 'virtual-firebase-config',
+        resolveId(id: string) {
+          if (id === VIRTUAL_FIREBASE_CONFIG_ID) {
+            return RESOLVED_VIRTUAL_FIREBASE_CONFIG_ID;
+          }
+          return null;
+        },
+        load(id: string) {
+          if (id !== RESOLVED_VIRTUAL_FIREBASE_CONFIG_ID) {
+            return null;
+          }
+          const configPath = path.resolve(__dirname, 'firebase-applet-config.json');
+          if (fs.existsSync(configPath)) {
+            const raw = fs.readFileSync(configPath, 'utf-8');
+            return `export default ${raw.trim()};`;
+          }
+          const fallback = {
+            projectId: process.env.VITE_FIREBASE_PROJECT_ID || '',
+            appId: process.env.VITE_FIREBASE_APP_ID || '',
+            apiKey: process.env.VITE_FIREBASE_API_KEY || '',
+            authDomain: process.env.VITE_FIREBASE_AUTH_DOMAIN || '',
+            firestoreDatabaseId: process.env.VITE_FIREBASE_DATABASE_ID || '',
+            storageBucket: process.env.VITE_FIREBASE_STORAGE_BUCKET || '',
+            messagingSenderId: process.env.VITE_FIREBASE_MESSAGING_SENDER_ID || '',
+            measurementId: process.env.VITE_FIREBASE_MEASUREMENT_ID || '',
+            oAuthClientId: process.env.VITE_FIREBASE_OAUTH_CLIENT_ID || '',
+            recaptchaSiteKey: process.env.VITE_FIREBASE_RECAPTCHA_SITE_KEY || '',
+          };
+          return `export default ${JSON.stringify(fallback)};`;
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
